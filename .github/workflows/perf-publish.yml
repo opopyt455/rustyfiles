@@ -1,0 +1,30 @@
+name: Perf publish
+
+# Publishes an already-built perf artifact as public release assets, so the files can be
+# downloaded directly (and resumed) instead of through a short-lived artifact URL.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: rustyfiles-perf-x64
+          path: dist
+          run-id: 48358058045
+          github-token: ${{ github.token }}
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create perf-0817 dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Perf build (render scale 0.8)" \
+            --notes "x64 build of rustyfiles with RUSTYFILES_RENDER_SCALE support. Artifact from run 48358058045."

@@ -1,0 +1,45 @@
+name: Perf build
+
+# Personal build of the app against the render-scale GPUI fork. Run by hand from the Actions tab
+# (or `gh workflow run`); the artifact holds the executables and the Open/Save dialog DLL.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: perf-x64
+      - name: Release build
+        run: cargo build --release -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
+      - name: Stage
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist | Out-Null
+          $files = @(
+            'rustyfiles.exe',
+            'directlook.exe',
+            'rustyfiles-elevated.exe',
+            'rustyfiles-shellguard.exe',
+            'rustyfiles-launcher.exe',
+            'rustyfiles_dialog.dll'
+          )
+          foreach ($file in $files) {
+            Copy-Item "target/release/$file" "dist/$file"
+          }
+          Get-ChildItem dist | Select-Object Name, Length
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustyfiles-perf-x64
+          path: dist/*
+          if-no-files-found: error
